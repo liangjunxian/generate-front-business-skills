@@ -142,7 +142,7 @@ description: >-
 
 - `/<slug>`(在 Cursor Composer 输入框)加载 `SKILL.md`
 - `description` 自动匹配后,模型按需阅读 `SKILL.md`
-- **5 步闸门的停步不靠 skills 目录。** 必须另写 `<project>/.cursor/rules/<slug>.mdc`,frontmatter 含 `alwaysApply: true`。该文件每轮进入上下文,要求先声明 `当前闸门: N/5`,确认前禁止写文件。正文与技能源里的 `cursor-rule.mdc` 一致,模板见 [workflow-gates.md](workflow-gates.md)「Cursor 常驻规则」。
+- **6 步闸门的停步不靠 skills 目录。** 必须另写 `<project>/.cursor/rules/<slug>.mdc` 与 `code-review-gates.mdc`,frontmatter 含 `alwaysApply: true`。停步规则每轮进入上下文,要求先声明 `当前闸门: N/6`,确认前禁止写文件;Lint 后须走查贴结论。正文与技能源里的 `cursor-rule.mdc` / `code-review-gates.mdc` 一致,模板见 [workflow-gates.md](workflow-gates.md) 与 [code-review-gates.mdc](code-review-gates.mdc)。
 
 ### 2.4 多端部署
 

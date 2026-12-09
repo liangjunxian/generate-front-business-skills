@@ -3,14 +3,12 @@ name: generate-front-business-skills
 description: >-
   通过多轮一对一问答,为当前前端/原生/桌面工程(支持 uni-app、Vue、React、Android 原生、
   React Native、Flutter、Taro、Electron、Tauri、原生小程序、原生鸿蒙等脚手架结构)生成
-  一个完整、可复用、强制 5 步闸门(共识 → 架构预检 → TDD 红绿重构 → 跑完即删 → Lint)
-  的 Cursor skill。扫描阶段会主动检测 TDD / Lint / 类型检查环境,任一缺失时
-  告知用户并给出安装命令,经用户确认后才继续;命中大量既有业务时自动注入"业务分支
-  梳理与改动影响确认"规则;并始终注入"业务落点变动触发提示词补充"规则。默认产物名
-  `business-coding-flow`,默认只落到项目级 `.cursor/skills/` 与 `.cursor/rules/`
-  (常驻闸门),用户可改成同时包含 Claude Code / Codex / 其他。在用户说
-  "帮我写一个 skill"、"按规范生成技能"、"为这个项目生成一个 XXX 工作流"、或希望把
-  某条流程固化为 skill 时触发。
+  一个完整、可复用、强制 6 步闸门(共识 → 架构预检 → TDD 红绿重构 → 跑完即删 → Lint → 走查)
+  的 Cursor skill;并配套 code-review-gates。扫描阶段检测已生成产物时可升级补充,
+  检测 TDD / Lint / 类型检查环境,缺失时告知并经确认再继续;命中大量既有业务时注入
+  "业务分支梳理"规则;始终注入"业务落点变动触发提示词补充"。默认产物名
+  `business-coding-flow`,默认只落到项目级 `.cursor/skills/` 与 `.cursor/rules/`。
+  在用户说"帮我写一个 skill"、"补充/升级已有 skill"、"按规范生成技能"时触发。
 ---
 
 # Generate Front Business Skills(技能生成器)
@@ -35,7 +33,7 @@ description: >-
 | Q1 目标 | 协助用户使用 AI 工具编写业务代码 | ✅ 沿用即跳过 |
 | **Q2 命名(slug)** | **`business-coding-flow`** | ✅ 沿用即跳过(用户可改) |
 | Q3 一句话 description | (用户必填) | ❌ 必填(决定默认触发是否生效) |
-| Q4 阶段数 | 5 步闸门 | ✅ 沿用即跳过 |
+| Q4 阶段数 | 6 步闸门(含走查) | ✅ 沿用即跳过 |
 | Q5 各阶段输入输出 | (Q4 选自定义才展开) | ✅ 沿用即跳过 |
 | Q6 子目录 | 不建(命令写进「本栈」) | ✅ 沿用即跳过 |
 | Q7 业务分支梳理 | 启用(命中大量既有业务时) | ✅ 沿用即跳过 |
@@ -67,12 +65,14 @@ description: >-
 ```
 目标:    协助用户使用 AI 工具编写业务代码
 场景:    团队/个人希望把"用 AI 写代码"的最佳实践固化为可复用的 skill
-产出:    一个强制 5 步闸门(共识 → 架构预检 → TDD → 跑完即删 → Lint)的 skill
+产出:    一个强制 6 步闸门(共识 → 架构预检 → TDD → 跑完即删 → Lint → 走查)的 skill + code-review-gates
 ```
 
 > 生成器**只**问用户一次:**"沿用默认目标,还是自定义?"**
 > - 选 **沿用**(推荐) → 直接进入 Q2(命名),不再追问 Q1
 > - 选 **自定义** → 才展开问"这个 skill 的具体场景是什么"
+
+> 若扫描已发现同名 / 已生成产物 → **先**走 [references/upgrade-existing.md](references/upgrade-existing.md) 的模式题(升级补充 / 全量重生成 / 换名),再进入上列问答或补丁清单。
 
 > 安装位置:本 skill 需放在 Claude Code 能识别的 skills 目录下,**用户级**推荐:
 >
@@ -87,6 +87,7 @@ description: >-
 满足以下任一条件即触发:
 
 - 用户说 "帮我生成/写一个 skill"、"做一个技能"、"把这个流程固化成 skill"
+- 用户说 "补充/升级已有 skill"、"给 business-coding-flow 补走查"、"检测已生成技能并补规则"
 - 用户描述了一个想要长期复用的工作流(团队约定、代码规范、提交流程、bug 处理流程…)
 - 用户希望把当前的对话步骤沉淀成可被 `/<name>` 触发的能力
 
@@ -94,13 +95,15 @@ description: >-
 
 ---
 
-## 1. 强制 5 步闸门(本生成器自身也必须遵守)
+## 1. 强制闸门(本生成器自身 + 产物)
+
+**本生成器写产物时自守**(元流程):
 
 ```
 generate-front-business-skills Gates:
 - [ ] 1. 共识      → 与用户就"目标 skill 的产出形态"达成逐项确认(每次仅问一个问题)
 - [ ] 2. 架构预检  → 扫描当前工程,落定 skill 目录与依赖
-                    含 §2.4 TDD / §2.5 Lint / §2.6 类型检查 三个环境检测
+                    含 §2.4 TDD / §2.5 Lint / §2.6 类型检查 / §2.7 已生成产物
 - [ ] 3. TDD 红绿  → 必做:对"询问脚本/询问清单"先写一份自检脚本并跑通
         ⚠ 若工程未具备 TDD 环境,见 §2.4.2 处理;经用户确认可降级为"最小自检"
 - [ ] 4. 跑完即删  → 自检通过后,删除测试脚本/中间产物
@@ -108,8 +111,10 @@ generate-front-business-skills Gates:
         ⚠ 生成的 skill 自身的 Lint 命令不依赖工程 Lint 环境(它是 Markdown 校验)
 ```
 
-> 这一闸门链必须出现在**每一个被生成的 skill** 中(见第 7 节"必须注入的核心规则")。
-> 第 3 步**默认严格 TDD**;仅在用户明确选择 §2.4.2 的 (B) 或 (C) 时才允许降级。
+**注入到每个被生成 skill 的运行时闸门**为 **6 步**(见第 7 节与 [workflow-gates.md](references/workflow-gates.md)):
+共识 → 架构预检 → TDD → 跑完即删 → Lint → 走查;并配套 `code-review-gates.mdc`。
+
+> 产物第 3 步**默认严格 TDD**;仅在用户明确选择 §2.4.2 的 (B) 或 (C) 时才允许降级。
 
 ---
 
@@ -131,7 +136,8 @@ generate-front-business-skills Gates:
 | **TDD 环境检查** | 见 §2.4 | 已有测试框架 / 跑测命令能否成功 / 是否需要安装 |
 | **Lint 环境检查** | 见 §2.5 | 已有 ESLint / Stylelint / Prettier / 平台自带 lint / 是否需要安装 |
 | **类型检查检查** | 见 §2.6 | 已有 TypeScript / 平台自带类型系统 / 是否需要安装 |
-| 既有 skills | `Glob ".claude/skills/**/SKILL.md"`、`Glob ".cursor/skills/**/SKILL.md"`、`Glob ".codex/**/SKILL.md"` | 是否有同名 skill 覆盖、是否需要避让 |
+| 既有 skills | `Glob ".claude/skills/**/SKILL.md"`、`Glob ".cursor/skills/**/SKILL.md"`、`Glob ".codex/**/SKILL.md"` | 是否有同名 / 本生成器产物 → 进入补充或避让 |
+| **已生成产物指纹** | 见 §2.7 | `business-coding-flow`(或指定 slug)的 SKILL / 常驻规则 / code-review-gates 是否存在与是否过时 |
 | **目标编辑器/工具** | 探测用户级 / 项目级 skills 目录存在情况 | 用户打算在哪些编辑器里使用新 skill |
 | 业务代码量 | `Bash du -sh src/ app/src/main/ 2>/dev/null`、`Glob "src/**/*.{ts,tsx,vue,js,kt,java}" -0 \| wc -l` | 行数 / 文件数,用于判断"是否大量既有业务" |
 | 既有规则 | `Read CLAUDE.md`、`Glob ".cursor/rules/*.mdc"` | 工程已有约定,新 skill 必须兼容而非覆盖 |
@@ -168,7 +174,7 @@ generate-front-business-skills Gates:
 
 ### 2.4 TDD 环境检测与处理(必做)
 
-> 5 步闸门的第 3 步 "TDD 红绿" 依赖工程具备可跑的测试环境。
+> 产物 6 步闸门的第 3 步 "TDD 红绿" 依赖工程具备可跑的测试环境。
 > 扫描阶段**必须**做以下检测,缺则提醒并询问用户怎么处理。
 
 #### 2.4.1 检测方法(按主栈分支)
@@ -190,7 +196,7 @@ generate-front-business-skills Gates:
 2. **给出安装建议** —— 按主栈给一条可直接复制的安装命令(详见 [tech-stack-adapters.md](references/tech-stack-adapters.md) 各节 "TDD 缺失时的安装建议")
 3. **询问用户**(一次一问)—— 选项:
    - **(A) 现在安装**(推荐)→ 装好后再继续生成流程
-   - **(B) 跳过 TDD,降级为"最小自检"** → 5 步闸门第 3 步从 "TDD 红绿" 降级为 "最小自检(可选)",并在生成的 skill 中标注 "本工程暂未启用 TDD,新逻辑不写测试"
+   - **(B) 跳过 TDD,降级为"最小自检"** → 产物闸门第 3 步从 "TDD 红绿" 降级为 "最小自检(可选)",并在生成的 skill 中标注 "本工程暂未启用 TDD,新逻辑不写测试"
    - **(C) 延后处理** → 生成的 skill 标注 "需先安装 TDD 环境才可使用第 3 步",等用户后续补上
 
 > **不得** 在用户未确认前擅自安装测试框架 / 擅自降级闸门。
@@ -211,8 +217,8 @@ generate-front-business-skills Gates:
 
 ### 2.5 Lint 环境检测与处理(必做)
 
-> 5 步闸门的第 5 步 "Lint" 本身是 Markdown 校验,不依赖工程 Lint;
-> 但**被生成的 skill** 内部的 Lint 步骤会引用工程 Lint 命令(若工程有)。
+> 本生成器元流程第 5 步 "Lint" 本身是 Markdown 校验,不依赖工程 Lint;
+> 但**被生成的 skill** 内部的第 5 步 Lint 会引用工程 Lint 命令(若工程有);第 6 步走查不替代 Lint。
 > 所以扫描阶段**必须**做 Lint 环境检测,缺则提醒并询问用户。
 
 #### 2.5.1 检测方法(按主栈分支)
@@ -272,6 +278,18 @@ generate-front-business-skills Gates:
 
 > **不得** 擅自安装 typescript 或擅自降级闸门。
 
+### 2.7 已生成 skill 检测与补充模式(必做)
+
+扫描到默认 slug(`business-coding-flow`)或用户指定 slug 的项目级产物时,**不得**直接覆盖。
+
+1. **判定** —— 按 [references/upgrade-existing.md](references/upgrade-existing.md) §1 列出现有路径
+2. **一次一问** —— 升级补充 / 全量重生成 / 换名新建
+3. **升级补充** —— 出 Upgrade Diff 差距清单(缺第 6 步、缺 `code-review-gates.mdc`、`N/5` 未升等);用户确认后**只补缺失**,禁止覆盖「本栈」定制
+4. **全量重生成** —— 走完整 Q1–Q11,落盘前复述将覆盖的路径
+5. **换名** —— 旧产物不动,新 slug 走新建
+
+用户只说「补走查 / 升级 skill」且已有产物 → 可直接进入升级补充,仍须贴差距清单并确认后才写文件。
+
 ---
 
 ## 3. 多轮一对一问答(每次仅问一个问题)
@@ -292,7 +310,7 @@ generate-front-business-skills Gates:
 | Q1 目标与触发场景 | "协助用户使用 AI 工具编写业务代码"(本生成器原始目标) |
 | **Q2 命名(slug)** | **`business-coding-flow`**(本生成器预设,代表"业务编码流程");用户可指定其他 |
 | Q3 description | (用户必填,一句话) |
-| Q4 核心阶段数 | 5 步闸门(共识 → 架构预检 → TDD → 跑完即删 → Lint) |
+| Q4 核心阶段数 | 6 步闸门(共识 → 架构预检 → TDD → 跑完即删 → Lint → 走查) |
 | Q6 子目录 | 不建;本栈命令写进 SKILL.md。放不下才加一个 `references/` 文件 |
 | Q7 业务分支梳理 | 默认启用(命中"大量既有业务"时) |
 | Q8 业务落点变动规则 | 默认启用(总是) |
@@ -316,10 +334,10 @@ generate-front-business-skills Gates:
 
 3. **一句话描述** —— **必填**(用于 frontmatter `description`,决定默认触发是否生效):
    > 用一句话写它的 description,描述**触发场景 + 产出**;description 写得宽泛才能让 AI 工具在编码场景默认加载。
-   > 例:"按 5 步闸门(共识 → 架构预检 → TDD → 跑完即删 → Lint)修复 bug,自动按工程主栈分支命令,扫描阶段检测 TDD/Lint/类型检查环境。"
+   > 例:"按 6 步闸门(共识 → 架构预检 → TDD → 跑完即删 → Lint → 走查)编写业务代码,配套 code-review-gates,扫描阶段可升级已有 skill。"
 
-4. **核心阶段数** —— **预填 5 步闸门**,只问"沿用 / 自定义":
-   > - **沿用**(推荐)—— 默认 5 步闸门
+4. **核心阶段数** —— **预填 6 步闸门**,只问"沿用 / 自定义":
+   > - **沿用**(推荐)—— 默认 6 步闸门(第 6 步=走查,配套 `code-review-gates.mdc`)
    > - **自定义** —— 给阶段数 + 每阶段名字
 
 5. **每个阶段的输入/输出/门禁条件** —— 选"自定义"时展开(逐个阶段追问)
@@ -440,13 +458,14 @@ generate-front-business-skills Gates:
 | 目录名 | `<skill-name>/` (kebab-case) | 用户指定 |
 | 主文件 | `SKILL.md` 必含;一级标题后第一节必须是「运行时执行协议」 | — |
 | Cursor 常驻规则 | 目标含 Cursor 时必写 `<project>/.cursor/rules/<slug>.mdc`(`alwaysApply: true`);技能源内同内容文件名为 `cursor-rule.mdc` | 不选 Cursor 则不写 |
+| 走查配套规则 | 必写 `<project>/.cursor/rules/code-review-gates.mdc`(`alwaysApply: true`);技能源副本见 [references/code-review-gates.mdc](references/code-review-gates.mdc) | 升级模式仅在缺失时补 |
 | frontmatter | `name` + `description`(单行 or >-),与目标编辑器格式兼容 | 可加 `when_to_use`(若编辑器支持) |
 | 目标编辑器 | **仅 Cursor** | 用户在 Q10 追加 Claude Code / Codex / 其他 |
-| 每个编辑器的具体落点 | 项目级 `.cursor/skills/<slug>/` + `.cursor/rules/<slug>.mdc` | 用户级 / 自定义 |
+| 每个编辑器的具体落点 | 项目级 `.cursor/skills/<slug>/` + `.cursor/rules/<slug>.mdc` + `code-review-gates.mdc` | 用户级 / 自定义 |
 | 多处复用统一性 | 默认单编辑器,不生成 sync | 选了 ≥2 个编辑器才问 A/B/C/D |
 | 子目录 | 不建 | 本栈命令放不下时才加一个 `references/` |
 | 模板来源 | [references/skill-template.md](references/skill-template.md) | 用户已有模板 |
-| 兼容既有 skill | 不覆盖已有同名 | 提示用户决定 rename / 替换 |
+| 兼容既有 skill | 检测后问:升级补充 / 全量重生成 / 换名 | 见 [upgrade-existing.md](references/upgrade-existing.md) |
 | 同步脚本 | A/D 策略时生成 `scripts/sync.ps1` + `scripts/sync.sh` | B/C 策略不生成 |
 
 ---
@@ -459,11 +478,13 @@ generate-front-business-skills Gates:
 
 ```
 Self-check:
-- [ ] 给一个虚构需求,按 3.1 问完 9 步,生成出来的 SKILL.md 含 frontmatter(name+description)
-- [ ] 生成出来的 SKILL.md 一级标题后第一节是「运行时执行协议」,含 `当前闸门: N/5` 与禁止写文件,且不重复常驻规则全文
-- [ ] `cursor-rule.mdc` 含 5 步顺序,且 `alwaysApply: true` 的副本在 `.cursor/rules/<slug>.mdc`
+- [ ] 给一个虚构需求,按 3.1 问完,生成出来的 SKILL.md 含 frontmatter(name+description)
+- [ ] 生成出来的 SKILL.md 一级标题后第一节是「运行时执行协议」,含 `当前闸门: N/6` 与禁止写文件,且不重复常驻规则全文
+- [ ] `cursor-rule.mdc` 含 6 步顺序(含走查),且 `alwaysApply: true` 的副本在 `.cursor/rules/<slug>.mdc`
+- [ ] `.cursor/rules/code-review-gates.mdc` 已落盘(`alwaysApply: true`)
 - [ ] SKILL.md 只有命中的主栈,没有 12 栈全表,宜 ≤ 80 行
 - [ ] 若命中"大量既有业务",生成的 SKILL.md 含"业务分支梳理"规则原文
+- [ ] 若扫描到已有产物,走升级模式时差距清单含 N/5→N/6 与 code-review-gates,且未覆盖「本栈」
 - [ ] 路径、命名、Markdown 标题层级合规
 ```
 
@@ -475,25 +496,28 @@ Self-check:
 
 **产物预算(默认只生成 Cursor)**
 
-- 只写 `<project>/.cursor/skills/<slug>/SKILL.md` 与 `<project>/.cursor/rules/<slug>.mdc`
+- 写 `<project>/.cursor/skills/<slug>/SKILL.md`、`<project>/.cursor/rules/<slug>.mdc`、`<project>/.cursor/rules/code-review-gates.mdc`
+- 技能源内保留 `cursor-rule.mdc` 与 `code-review-gates.mdc` 副本(便于 sync)
 - SKILL.md 宜 ≤ 80 行:闸门指针、何时使用、本栈(只含命中的那一栈)、第 1 步确认点、必要的业务规则与反模式
 - 禁止写入:12 栈全表、同步脚本、安装教程、与闸门平行的问答清单、「强制工作流」索引
 - 环境正常则不写 TDD / Lint / 类型检查状态节;降级时各一行
 - 用户改了 Q10 才追加其他编辑器目录;选了两个及以上且策略为 A/D 时才生成 sync 脚本
+- 升级补充时只改差距项,见 [upgrade-existing.md](references/upgrade-existing.md)
 
 ---
 
 ## 7. 必须注入到生成结果中的核心规则(任何被生成的 skill 都必带)
 
-1. **5 步闸门**:共识 → 架构预检 → TDD 红绿重构 → 跑完即删 → Lint(顺序不可换)。停步全文只写 `cursor-rule.mdc` 并复制到 `<project>/.cursor/rules/<slug>.mdc`(`alwaysApply: true`)。SKILL.md 只留指针,不抄全文,不另开「强制工作流」或「多轮一对一问答」。
+1. **6 步闸门**:共识 → 架构预检 → TDD 红绿重构 → 跑完即删 → Lint → 走查(进入后顺序不可换)。常驻规则最前加第 0 步:简单且无争议则直接改,不展开 6 步;直改仍须 lint + 简短走查。第 5 步只 lint 本轮改过的文件,不跑全仓;第 6 步按 `code-review-gates` 贴结论。停步全文写 `cursor-rule.mdc` → `<project>/.cursor/rules/<slug>.mdc`;走查细则写 `code-review-gates.mdc` → `<project>/.cursor/rules/code-review-gates.mdc`(均 `alwaysApply: true`)。SKILL.md 只留指针,不抄全文。
 2. **一次一问**:每次仅问一个问题,得到确认才记录
-3. **必扫工程**:动手前先扫当前工程目录、技术栈、代码落点、TDD 环境
+3. **必扫工程**:动手前先扫当前工程目录、技术栈、代码落点、TDD 环境、**已生成产物**(§2.7)
 4. **业务分支梳理**(条件触发,见第 2 节阈值):
    > 每次实现功能改造或者新功能,需要梳理原业务分支,并列出改动影响,询问确认后再往下执行
    > (每次仅问一个问题),最终达成共识才执行。
 5. **业务落点变动触发提示词补充**(总是注入,与上一条并列):
    > 如果业务逻辑或工程结构代码发生变动导致代码落点变化,提示词缺失或者需要补充,
    > 也需要询问用户是否补充调整。
+6. **字段/接口入参**(写进共识条文,不另拆独立规则文件):不清楚则禁止猜、禁止用空值凑;新接口须先确认方式与出入参后再编码。
 
 ---
 
@@ -514,16 +538,18 @@ Skill Lint:
 - [ ] frontmatter 含 name + description,description 行长 ≤ 1024
 - [ ] 顶层标题 # 与 frontmatter name 对应(可读形式)
 - [ ] 含"何时使用"与"本栈"(只含命中的那一栈,没有 12 栈全表)
-- [ ] 一级标题后第一节是「运行时执行协议」,含 `当前闸门: N/5` 与禁止写文件,且不重复常驻规则全文
+- [ ] 一级标题后第一节是「运行时执行协议」,含 `当前闸门: N/6` 与禁止写文件,且不重复常驻规则全文
 - [ ] 没有「强制工作流」索引,也没有与闸门平行的「多轮一对一问答」
 - [ ] 技能源含 `cursor-rule.mdc`,项目落盘含 `.cursor/rules/<slug>.mdc`,`alwaysApply: true`
-- [ ] 常驻规则含 5 步顺序、四行共识、确认前禁止写文件、先失败测试、删除 `local-tests/`、lint 0 error、禁止猜字段
+- [ ] 项目落盘含 `.cursor/rules/code-review-gates.mdc`,`alwaysApply: true`
+- [ ] 常驻规则含第 0 步直改、6 步顺序(含走查)、四行共识、确认前禁止写文件、先失败测试、删除 `local-tests/`、只 lint 本轮改过的文件、禁止猜字段、直改含简短走查
 - [ ] 默认未改 Q10 时,没有 Claude Code 目录,也没有 sync 脚本
 - [ ] 若工程命中"大量既有业务",必含"业务分支梳理与改动影响确认"小节且原文一致
 - [ ] 必含"业务落点变动触发提示词补充"小节且原文一致(总是注入)
 - [ ] 环境正常时无 TDD/Lint/类型检查状态大段;用户选 (B)/(C) 时各一行
 - [ ] Markdown 标题层级连续(不跳级)
 - [ ] SKILL.md 宜 ≤ 80 行
+- [ ] 升级补丁未覆盖用户「本栈」定制(除非全量重生成且已确认)
 - [ ] 若用户选了 ≥2 个编辑器且策略 = A/D,才含 scripts/sync.ps1 + scripts/sync.sh
 - [ ] 若选了 Codex,SKILL.md 含 TODO,且不擅自生成 Codex 目录
 ```
@@ -537,14 +563,18 @@ Skill Lint:
 - ❌ 一次问多个问题 / 把多个问题塞进一个 `AskUserQuestion` 的多条
 - ❌ 用户未确认就把答案写入最终 SKILL.md
 - ❌ 跳过工程扫描直接生成
-- ❌ 5 步闸门漏掉任意一步 / 改顺序
-- ❌ 5 步闸门只写成清单,或在 SKILL.md 与常驻规则里各抄一遍长文
+- ❌ 6 步闸门漏掉任意一步 / 改顺序。简单无争议的直改不进入 6 步,但仍须走查;有歧义、改字段或改结构时不得走直改
+- ❌ 用全仓 `pnpm lint` / `npm run lint` / `eslint .` 做收口
+- ❌ 6 步闸门只写成清单,或在 SKILL.md 与常驻规则里各抄一遍长文
+- ❌ 只写 `<slug>.mdc`,不写配套 `code-review-gates.mdc`
+- ❌ Lint 过了未走查就宣称产物/示例完成
 - ❌ 默认同时生成 Claude Code 目录或 sync 脚本(用户没改 Q10 就只写 Cursor)
 - ❌ 把 12 栈全表、安装教程、第二套问答流程写进产物
 - ❌ 只写 `.cursor/skills/`,不写 `alwaysApply: true` 的 `.cursor/rules/<slug>.mdc`
 - ❌ 工程明明命中"大量既有业务",却不注入业务分支梳理规则
 - ❌ 把生成过程产生的中间文件、测试文件留在产物目录里
-- ❌ 覆盖 `.claude/skills/` / `.cursor/skills/` / `.codex/skills/` 下已有的同名 skill 而不告知用户
+- ❌ 覆盖已有同名 skill 而不先问升级补充 / 全量重生成 / 换名
+- ❌ 升级补充时覆盖用户定制的「本栈」段落
 - ❌ 检测到工程未具备 TDD 环境却擅自安装测试框架 / 擅自降级闸门(必须先问)
 - ❌ 检测到工程未具备 Lint 环境却擅自安装 Lint 工具 / 擅自降级闸门(必须先问)
 - ❌ TypeScript 工程检测到缺 typescript 时擅自安装 / 擅自降级类型检查闸门(必须先问)
@@ -568,12 +598,12 @@ Skill Lint:
 | 编辑器 / 工具 | 用户级目录 | 项目级目录 | frontmatter | **默认触发**(只要 AI 编码就生效) | 备注 |
 |---|---|---|---|---|---|
 | **Claude Code** | `~/.claude/skills/<slug>/` | `<project>/.claude/skills/<slug>/` | `name` + `description`(推荐 `>-` 多行) | **项目级 skills 目录自动扫描 + `description` 意图匹配** —— 不需要 `/<slug>` 命令,只要编码场景触发 | 已验证支持 |
-| **Cursor** | `~/.cursor/skills/<slug>/` | `<project>/.cursor/skills/<slug>/` **并且** `<project>/.cursor/rules/<slug>.mdc`(`alwaysApply: true`) | 同上 | **`.cursor/rules/<slug>.mdc` 每轮注入闸门**;skills 目录提供完整协议 | 已验证支持(本生成器即活体样例) |
+| **Cursor** | `~/.cursor/skills/<slug>/` | `<project>/.cursor/skills/<slug>/` **并且** `<project>/.cursor/rules/<slug>.mdc` + `code-review-gates.mdc`(`alwaysApply: true`) | 同上 | **规则每轮注入 6 步闸门+走查**;skills 目录提供完整协议 | 已验证支持(本生成器即活体样例) |
 | **Codex** | TODO | TODO | TODO | TODO(默认触发机制以该工具文档为准) | 生成器先用 placeholder,在用户告知具体格式后回填 |
 | **其他** | 由用户告知 | 由用户告知 | 由用户告知 | 由用户告知 | 用户提供具体目录与格式后生成器回填 |
 
 > ⚠ **默认只生成 Cursor。** Claude Code / Codex 仅当用户在 Q10 改选时才写对应目录。
-> Cursor 停步闸门写 `<project>/.cursor/rules/<slug>.mdc`(`alwaysApply: true`);`SKILL.md` 只留短指针和本栈命令。只放 skills 目录时闸门不会每轮执行。
+> Cursor 停步闸门写 `<project>/.cursor/rules/<slug>.mdc`,走查写 `code-review-gates.mdc`(均 `alwaysApply: true`);`SKILL.md` 只留短指针和本栈命令。只放 skills 目录时闸门不会每轮执行。
 
 ### 11.1 多处复用的文件统一性
 
@@ -611,15 +641,21 @@ foreach ($kv in $sources.GetEnumerator()) {
 }
 # Cursor 常驻闸门:必须写到工程的 .cursor/rules,skills 目录不会每轮注入。
 # 在工程根执行本脚本。
+$ruleDstDir = Join-Path (Get-Location) ".cursor\rules"
+if (-not $DryRun) {
+  if (-not (Test-Path $ruleDstDir)) { New-Item -ItemType Directory -Force -Path $ruleDstDir | Out-Null }
+}
 $ruleSrc = Join-Path $src "cursor-rule.mdc"
 if (Test-Path $ruleSrc) {
-  $ruleDstDir = Join-Path (Get-Location) ".cursor\rules"
   $ruleDst = Join-Path $ruleDstDir "<slug>.mdc"
   Write-Host "[Cursor rules] $ruleSrc -> $ruleDst" -ForegroundColor Cyan
-  if (-not $DryRun) {
-    if (-not (Test-Path $ruleDstDir)) { New-Item -ItemType Directory -Force -Path $ruleDstDir | Out-Null }
-    Copy-Item -Force $ruleSrc $ruleDst
-  }
+  if (-not $DryRun) { Copy-Item -Force $ruleSrc $ruleDst }
+}
+$reviewSrc = Join-Path $src "code-review-gates.mdc"
+if (Test-Path $reviewSrc) {
+  $reviewDst = Join-Path $ruleDstDir "code-review-gates.mdc"
+  Write-Host "[Cursor rules] $reviewSrc -> $reviewDst" -ForegroundColor Cyan
+  if (-not $DryRun) { Copy-Item -Force $reviewSrc $reviewDst }
 }
 ```
 
@@ -642,10 +678,14 @@ for key in "${!DST[@]}"; do
   rsync -a --delete "$SRC/" "$dst/"
 done
 # Cursor 常驻闸门:在工程根执行。skills 目录不会每轮注入。
+mkdir -p ".cursor/rules"
 if [[ -f "$SRC/cursor-rule.mdc" ]]; then
-  mkdir -p ".cursor/rules"
   echo "[Cursor rules] $SRC/cursor-rule.mdc -> .cursor/rules/$SLUG.mdc"
   cp -f "$SRC/cursor-rule.mdc" ".cursor/rules/$SLUG.mdc"
+fi
+if [[ -f "$SRC/code-review-gates.mdc" ]]; then
+  echo "[Cursor rules] $SRC/code-review-gates.mdc -> .cursor/rules/code-review-gates.mdc"
+  cp -f "$SRC/code-review-gates.mdc" ".cursor/rules/code-review-gates.mdc"
 fi
 ```
 

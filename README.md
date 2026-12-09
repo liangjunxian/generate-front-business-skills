@@ -44,7 +44,7 @@
 | **输出位置** | **项目级工程目录**(默认触发) |
 | **目标编辑器** | **仅 Cursor**(可改成追加 Claude Code / Codex / 其他) |
 | **默认产物落点** | `<project>/.cursor/skills/business-coding-flow/` + `<project>/.cursor/rules/business-coding-flow.mdc` |
-| 5 步闸门 / 子目录 / 业务规则 | 全部默认启用(详见 SKILL.md §3.1 默认值速查) |
+| 6 步闸门(含走查) / 子目录 / 业务规则 | 全部默认启用(详见 SKILL.md §3.1 默认值速查) |
 
 **最简路径**:Q1 沿用 → Q2 沿用 → Q3 填一句话 description → Q4~Q10 全部沿用 → Q11 确认 → 落盘。
 **用户可改**:任何默认值都可在对应题目选"自定义"覆盖。
@@ -55,18 +55,19 @@
 
 1. **先扫工程** —— 用指纹矩阵识别主栈 + **TDD / Lint / 类型检查 环境检测**,记入业务代码量、既有 skills / 规则
 2. **一次一问** —— 每次仅问一个问题,得到确认才记录
-3. **5 步闸门** —— 停步全文只放 `.cursor/rules/<slug>.mdc`(`alwaysApply: true`)。`SKILL.md` 只留指针和本栈命令,宜 ≤ 80 行。顺序仍是共识 → 架构预检 → TDD 红绿重构 → 跑完即删 → Lint
-4. **TDD 环境提醒** —— 工程未具备 TDD 环境时,**告知 + 给安装命令 + 询问**(A 装/B 降级/C 延后),绝不擅自安装或擅自降级
-5. **Lint 环境提醒** —— 工程未配置 Lint 工具时,同样三步(告知 / 给安装命令 / 询问)
-6. **类型检查提醒** —— TypeScript 工程缺 typescript / tsconfig 时,同样三步
-7. **业务分支梳理规则** —— 检测到工程有大量既有业务时,自动注入:
+3. **6 步闸门** —— 停步全文放 `.cursor/rules/<slug>.mdc`,走查放 `code-review-gates.mdc`(均 `alwaysApply: true`)。`SKILL.md` 只留指针和本栈命令,宜 ≤ 80 行。简单且无争议先直接改,不展开 6 步,但仍须 lint + 简短走查。其余顺序:共识 → 架构预检 → TDD 红绿重构 → 跑完即删 → Lint → 走查。Lint 只收本轮改过的文件
+4. **已生成产物可升级** —— 扫描到同名 skill 时问:升级补充 / 全量重生成 / 换名;升级只补差距(如 N/5→N/6、缺走查规则),不覆盖「本栈」
+5. **TDD 环境提醒** —— 工程未具备 TDD 环境时,**告知 + 给安装命令 + 询问**(A 装/B 降级/C 延后),绝不擅自安装或擅自降级
+6. **Lint 环境提醒** —— 工程未配置 Lint 工具时,同样三步(告知 / 给安装命令 / 询问)
+7. **类型检查提醒** —— TypeScript 工程缺 typescript / tsconfig 时,同样三步
+8. **业务分支梳理规则** —— 检测到工程有大量既有业务时,自动注入:
    > 每次实现功能改造或者新功能,需要梳理原业务分支,并列出改动影响,
    > 询问确认后再往下执行(每次仅问一个问题),最终达成共识才执行。
-8. **业务落点变动触发提示词补充** —— **总是注入**(与上一条并列):
+9. **业务落点变动触发提示词补充** —— **总是注入**(与上一条并列):
    > 如果业务逻辑或工程结构代码发生变动导致代码落点变化,提示词缺失或者需要补充,
    > 也需要询问用户是否补充调整。
-9. **跑完即删** —— 自检通过后,删除测试脚本和中间产物
-10. **多技术栈适配** —— 按主栈分支生成流程命令、目录约定、代码落点规则
+10. **跑完即删** —— 自检通过后,删除测试脚本和中间产物
+11. **多技术栈适配** —— 按主栈分支生成流程命令、目录约定、代码落点规则
 
 ## 支持的技术栈(12 栈)
 
@@ -97,7 +98,7 @@
 | 编辑器 | 用户级路径 | 项目级路径(默认触发) | `/<slug>` 命令 | **默认触发机制** | 状态 |
 |---|---|---|---|---|---|
 | **Claude Code** | `~/.claude/skills/<slug>/` | `<project>/.claude/skills/<slug>/` | `/<slug>`(补强) | **项目级 skills 自动扫描 + `description` 意图匹配** | ✅ 已实测 |
-| **Cursor** | `~/.cursor/skills/<slug>/` | `<project>/.cursor/skills/<slug>/` **并且** `<project>/.cursor/rules/<slug>.mdc` | `/<slug>`(补强) | **`.cursor/rules/<slug>.mdc`(`alwaysApply: true`)每轮注入闸门** | ✅ 已实测 |
+| **Cursor** | `~/.cursor/skills/<slug>/` | `<project>/.cursor/skills/<slug>/` **并且** `<project>/.cursor/rules/<slug>.mdc` + `code-review-gates.mdc` | `/<slug>`(补强) | **规则每轮注入 6 步闸门+走查** | ✅ 已实测 |
 | **Codex** | TODO(用户告知) | TODO(用户告知) | TODO | TODO(以该工具文档为准) | ⚠ 占位 |
 | **Aider / Continue / Cline / Zed** | 见 [references/editor-adapters.md](references/editor-adapters.md) | 同左 | 各异 | 部分支持默认触发(详见 adapters) | 简表支持 |
 
@@ -124,14 +125,17 @@ generate-front-business-skills/
 ├── README.md                             # 本文件
 ├── references/
 │   ├── interview-questions.md            # 多轮问答的提问模板(含 Q-Editor / Q-Editor-Path / Q-Editor-Sync)
-│   ├── workflow-gates.md                 # 5 步闸门细则 + 运行时执行协议 + Cursor 常驻规则
+│   ├── workflow-gates.md                 # 6 步闸门细则 + 运行时执行协议 + Cursor 常驻规则
+│   ├── code-review-gates.mdc             # 走查配套规则模板(落盘到项目 .cursor/rules/)
+│   ├── upgrade-existing.md               # 已生成 skill 的检测与增量补充
 │   ├── skill-template.md                 # SKILL.md 骨架(已含技术栈字段 + 3 个环境占位 + 目标编辑器字段)
 │   ├── tech-stack-adapters.md            # 技术栈指纹与适配库(关键,12 栈 + 3 类环境)
 │   └── editor-adapters.md                # 编辑器 / AI 工具适配库(关键,Claude Code/Cursor 已实测)
 └── examples/
     └── bug-fix-workflow/
         ├── SKILL.md                      # 瘦身后的产物示例(仅 Cursor + 单栈)
-        └── cursor-rule.mdc               # Cursor alwaysApply 闸门规则示例
+        ├── cursor-rule.mdc               # Cursor alwaysApply 闸门规则示例
+        └── code-review-gates.mdc         # 走查规则示例副本
 ```
 
 ---
@@ -168,6 +172,6 @@ cp -r "C:/Users/37313/Desktop/generate-front-business-skills" \
 ## 不做什么
 
 - 不解决任何具体业务问题(它只生成 skill)
-- 不覆盖已存在的同名 skill(若发现冲突,会先告知用户)
+- 不擅自覆盖已存在的同名 skill(先问:升级补充 / 全量重生成 / 换名;升级不覆盖「本栈」)
 - 不在没有用户确认的情况下写文件
 - 不擅自安装测试框架 / Lint 工具 / TypeScript(必须先问)

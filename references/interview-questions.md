@@ -15,7 +15,7 @@
 ```
 目标:    协助用户使用 AI 工具编写业务代码
 场景:    团队/个人希望把"用 AI 写代码"的最佳实践固化为可复用的 skill
-产出:    一个强制 5 步闸门(共识 → 架构预检 → TDD → 跑完即删 → Lint)的 skill
+产出:    一个强制 6 步闸门(共识 → 架构预检 → TDD → 跑完即删 → Lint → 走查)的 skill + code-review-gates
 ```
 
 **预设四类产出**
@@ -73,7 +73,7 @@
 **反模式**
 
 - 含大写、下划线、空格、中文
-- 与 `.claude/skills/` 或 `.cursor/skills/` 下已有 skill 重名(扫描阶段已查)
+- 与 `.claude/skills/` 或 `.cursor/skills/` 下已有 skill 重名 → 先走 upgrade-existing 模式题,勿直接覆盖
 
 **确认要点**:用户输入或选定的 slug 全小写、无分隔符异常、≤ 64 字符。
 
@@ -101,9 +101,9 @@
 **提问话术**
 
 > 它的工作流有几个阶段?每阶段是什么?
-> (空工程默认采用 5 步闸门;已有约定的工程,沿用工程约定。)
+> (空工程默认采用 6 步闸门;已有约定的工程,沿用工程约定或走升级补充。)
 
-**默认 5 步闸门**(必须照搬顺序)
+**默认 6 步闸门**(必须照搬顺序)
 
 ```
 1. 共识
@@ -111,6 +111,7 @@
 3. TDD 红绿重构
 4. 跑完即删
 5. Lint
+6. 走查(code-review-gates)
 ```
 
 **若用户给自定义阶段**
@@ -235,7 +236,7 @@
 > - **沿用**(推荐)—— 仅 Cursor
 > - **自定义** —— 追加或改成其他编辑器:
 >   - **Claude Code** —— `~/.claude/skills/<slug>/` 或 `<project>/.claude/skills/<slug>/`;默认触发 = 项目级 skills 自动扫描 + `description` 意图匹配
->   - **Cursor** —— `<project>/.cursor/skills/<slug>/` 放完整协议,**并且** `<project>/.cursor/rules/<slug>.mdc`(`alwaysApply: true`)每轮注入停步闸门。只放 skills 目录时,5 步闸门不会在运行时执行
+>   - **Cursor** —— `<project>/.cursor/skills/<slug>/` 放完整协议,**并且** `<project>/.cursor/rules/<slug>.mdc` + `code-review-gates.mdc`(`alwaysApply: true`)每轮注入停步闸门。只放 skills 目录时,6 步闸门不会在运行时执行
 >   - **Codex** —— 具体目录与格式以该工具文档为准;若你熟,请告知具体路径与格式,否则生成器会用 placeholder 标注 TODO,不擅自生成
 >   - **其他** —— Other 输入,请告知目录、frontmatter、默认触发机制
 
@@ -261,7 +262,8 @@
 > - 目标编辑器:`<list>`
 > - 每个编辑器落点:`<list>`(默认选项目级)
 > - Cursor 常驻规则:`<project>/.cursor/rules/<slug>.mdc`(目标含 Cursor 时必有,`alwaysApply: true`)
-> - 运行时执行协议:一级标题后第一节,含 `当前闸门: N/5` 与确认前禁止写文件
+> - 走查规则:`<project>/.cursor/rules/code-review-gates.mdc`(`alwaysApply: true`)
+> - 运行时执行协议:一级标题后第一节,含 `当前闸门: N/6` 与确认前禁止写文件;配套 code-review-gates
 > - 默认触发方式:`<每个编辑器的默认触发方式>`
 > - 多处复用策略:`<A / B / C / D>`
 >
@@ -284,11 +286,12 @@
 
 **前置检查**
 
-> 若该路径下已有同名 skill(用 `Bash ls <path>/SKILL.md` 检查),生成器**必须**先告知:
+> 若该路径下已有同名 skill(用 `Bash ls <path>/SKILL.md` 检查),生成器**必须**先告知(详见 [upgrade-existing.md](upgrade-existing.md)):
 > > ⚠ 检测到 `<path>` 已存在同名 skill `<slug>`。
 > > 怎么处理?(一次仅答一项)
-> > - 覆盖(替换已有)
-> > - 改名(用新 slug,例如 `<slug>-v2`)
+> > - **升级补充**(推荐)—— 只补差距(如第 6 步走查 / code-review-gates),不覆盖「本栈」
+> > - **全量重生成** —— 覆盖已有(落盘前再复述路径)
+> > - **改名新建** —— 用新 slug,例如 `<slug>-v2`
 > > - 取消(不写到该路径)
 
 **确认要点**:路径必须**绝对路径**或**项目内相对路径**(用 `<project>/.xxx/` 前缀),不接受 `~/...` 模糊写法。

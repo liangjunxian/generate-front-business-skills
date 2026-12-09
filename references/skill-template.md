@@ -16,7 +16,8 @@ description: >-
 
 ## 运行时执行协议(强制,先于任何写操作)
 
-每轮第一行:`当前闸门: N/5 <共识|架构预检|TDD 红绿重构|跑完即删|Lint>`。
+简单且无争议:第一行写`直接调整`,不展开 6 步。条件在常驻规则第 0 步。直改闭环:改完 lint → 按 `code-review-gates` 简短走查并贴结论。
+其余每轮第一行:`当前闸门: N/6 <共识|架构预检|TDD 红绿重构|跑完即删|Lint|走查>`。
 停步条文在 `.cursor/rules/<slug>.mdc`,每轮已注入,此处不重复。未过当前闸门禁止写文件。
 
 ## 何时使用
@@ -29,7 +30,8 @@ description: >-
 
 - **Cursor 技能**:`<project>/.cursor/skills/<slug>/`
 - **Cursor 常驻闸门**:`<project>/.cursor/rules/<slug>.mdc`(`alwaysApply: true`)
-- 默认只有这两处。用户在 Q10 改了编辑器,才追加对应目录;默认不写 Claude Code,不写 sync 脚本。
+- **走查闸门**:`<project>/.cursor/rules/code-review-gates.mdc`(`alwaysApply: true`,第 6 步)
+- 默认只有这几处。用户在 Q10 改了编辑器,才追加对应目录;默认不写 Claude Code,不写 sync 脚本。
 
 ## 本栈
 
@@ -37,8 +39,9 @@ description: >-
 
 - **主栈**:<命中的栈>
 - **测试**:`<目录>` / `<一条命令>`
-- **Lint**:`<一条命令>`
+- **Lint**:只对本轮改过的文件收口。有 eslint 则 `npx eslint <这些文件>`,不跑全仓
 - **类型检查**:`<一条命令,或「无」>`
+- **走查**:Lint 后按 `code-review-gates` 对本轮 diff 贴结论;有阻断先修
 - **落点**:<UI / 接口 / 状态 / 工具各一行,只写本栈路径>
 
 ## 第 1 步要确认的点
@@ -72,14 +75,17 @@ description: >-
 
 ## 反模式
 
-- ❌ 未声明 `当前闸门: N/5`,或用户未确认就写文件
-- ❌ 没失败测试就写实现;字段或接口入参不清楚就猜
-- ❌ 留下本次 `local-tests/`;lint 未到 0 error 就宣称完成
+- ❌ 未声明 `当前闸门: N/6`,或用户未确认就写文件。简单无争议的直改除外,直改第一行写 `直接调整`
+- ❌ 没失败测试就写实现;字段或接口入参不清楚就猜。直改除外
+- ❌ 简单无争议却展开 6 步;有歧义或改字段、改结构时走直改
+- ❌ 用全仓 eslint 做收口
+- ❌ 留下本次 `local-tests/`;本轮改过的文件仍有 lint error 就宣称完成
+- ❌ Lint 过了未走查就宣称完成
 - ❌ 改了共识以外的文件
 
 ## references / 子目录
 
-> 默认不建。只有本栈命令放不进上面 5 行时,才加一个 references 文件,SKILL.md 里留一行链接。
+> 默认不建。只有本栈命令放不进上面几行时,才加一个 references 文件,SKILL.md 里留一行链接。
 ```
 
 ---
@@ -90,9 +96,10 @@ description: >-
 Template Fill:
 - [ ] frontmatter name 与目录名一致,kebab-case;description ≤ 1024,含触发场景
 - [ ] 默认只落 Cursor:`SKILL.md` + `cursor-rule.mdc` → `.cursor/rules/<slug>.mdc`(`alwaysApply: true`)
+- [ ] 另写 `code-review-gates.mdc` → `.cursor/rules/code-review-gates.mdc`(`alwaysApply: true`)
 - [ ] 用户未改 Q10 时,产物里没有 Claude Code 目录,也没有 sync 脚本
-- [ ] 一级标题后第一节是「运行时执行协议」,含 `当前闸门: N/5` 与禁止写文件,且不重复常驻规则全文
-- [ ] `cursor-rule.mdc` 含 5 步顺序、四行共识、确认前禁止写文件、先失败测试、删除 `local-tests/`、lint 0 error、禁止猜字段
+- [ ] 一级标题后第一节是「运行时执行协议」,含 `当前闸门: N/6` 与禁止写文件,且不重复常驻规则全文
+- [ ] `cursor-rule.mdc` 含第 0 步直改、6 步顺序(含走查)、四行共识、确认前禁止写文件、先失败测试、删除 `local-tests/`、只 lint 本轮改过的文件、禁止猜字段
 - [ ] 「本栈」只有命中的那一栈,没有 12 栈全表
 - [ ] 没有与闸门平行的「多轮一对一问答」或「强制工作流」索引
 - [ ] 环境正常时没有 TDD/Lint/类型检查状态大段;降级时各一行
