@@ -14,7 +14,8 @@
 | Cursor 技能 | `<project>/.cursor/skills/<slug>/SKILL.md` |
 | Cursor 常驻闸门 | `<project>/.cursor/rules/<slug>.mdc`(`alwaysApply: true`) |
 | 技能源内闸门副本 | `.../skills/<slug>/cursor-rule.mdc` |
-| 走查规则(可选已有) | `<project>/.cursor/rules/code-review-gates.mdc` |
+| 走查规则(可选已有) | `<project>/.cursor/rules/code-review-gates.mdc`(须含走查提示词) |
+| 业务说明(老工程可选已有) | `<project>/.cursor/skills/task-business-brief/`、域说明技能、`task-business-brief.mdc` |
 
 `<slug>` 默认 `business-coding-flow`;用户在问答里可指定其他。
 
@@ -26,7 +27,7 @@
 
 > 工程已存在 `<slug>`。怎么处理?
 > - **(A) 升级补充**(推荐)—— 对照当前生成器模板列差距,确认后只补缺失项
-> - **(B) 全量重生成** —— 覆盖 SKILL / 常驻规则 / code-review-gates(仍保留前先复述)
+> - **(B) 全量重生成** —— 覆盖 SKILL / 常驻规则 / code-review-gates / 业务说明产物(仍保留前先复述)
 > - **(C) 换名新建** —— 换 slug,走完整新建流程
 
 未确认前禁止写文件。
@@ -40,11 +41,14 @@
 ```
 Upgrade Diff:
 - [ ] 闸门步数:常驻规则 / SKILL 协议是否仍为 N/5(应升 N/6,第 6 步=走查)
-- [ ] 直改闭环:是否缺少「lint → code-review-gates 简短走查」
-- [ ] 配套规则:是否缺少 `.cursor/rules/code-review-gates.mdc`
+- [ ] 直改闭环:是否缺少「lint → code-review-gates 走查提示词」
+- [ ] 配套规则:是否缺少 `.cursor/rules/code-review-gates.mdc`,或仍为旧清单、未含走查提示词
+- [ ] 走查提示词模板:是否未要求只查 `+` 行、对内 JSON、对外中文结论
+- [ ] `{allRule}`:是否未从目标工程 `.cursor/rules` 抽取
 - [ ] 技能源:是否缺少 `code-review-gates.mdc` 副本(若项目用技能源同步)
 - [ ] SKILL「落点」:是否未挂走查规则路径
 - [ ] SKILL 反模式:是否缺少「Lint 过了未走查就宣称完成」
+- [ ] 业务说明:老工程是否缺少询问记录;已同意却缺少 `task-business-brief` 或域说明
 - [ ] description / 何时使用:是否仍写「5 步」需改为「6 步」(若用户同意改文案)
 ```
 
@@ -57,7 +61,8 @@ Upgrade Diff:
 | 可改 | 不可改(除非用户明确要求全量重生成) |
 |---|---|
 | 闸门步数与第 6 步条文 | 「本栈」里的主栈/命令/目录定制 |
-| 新建或对齐 `code-review-gates.mdc` | 用户手写的额外小节(除非差距点点名要改) |
+| 新建或对齐含走查提示词的 `code-review-gates.mdc` | 用户手写的额外小节(除非差距点点名要改) |
+| 老工程经确认后补 `task-business-brief` 与域说明 | 未确认就写入业务说明 |
 | 协议里的 `N/5`→`N/6`、走查指针 | 无关的其他 `.cursor/rules/*` |
 | 反模式补「未走查」 | 换 slug、删技能 |
 
@@ -69,6 +74,6 @@ Upgrade Diff:
 
 ## 5. 与新建流程的关系
 
-- **升级补充**:跳过 Q1–Q10 大部分「沿用」题;可问「目标 slug 是否就是已有这个」;最终仍须复述补丁清单并确认
+- **升级补充**:跳过 Q1–Q10 大部分「沿用」题;可问「目标 slug 是否就是已有这个」;老工程仍须询问是否补业务说明;最终仍须复述补丁清单并确认
 - **全量重生成**:走完整新建问答,落盘前警告将覆盖哪些路径
 - **换名新建**:完整新建,旧产物不动

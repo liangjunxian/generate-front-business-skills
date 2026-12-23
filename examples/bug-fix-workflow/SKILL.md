@@ -11,7 +11,7 @@ description: >-
 
 ## 运行时执行协议(强制,先于任何写操作)
 
-简单且无争议:第一行写`直接调整`,不展开 6 步。条件在常驻规则第 0 步。直改闭环:改完 lint → 按 `code-review-gates` 简短走查并贴结论。
+简单且无争议:第一行写`直接调整`,不展开 6 步。条件在常驻规则第 0 步。直改闭环:改完 lint → 按 `code-review-gates` 走查提示词只查 `+` 行并贴结论。
 其余每轮第一行:`当前闸门: N/6 <共识|架构预检|TDD 红绿重构|跑完即删|Lint|走查>`。
 停步条文在 `.cursor/rules/bug-fix-workflow.mdc`,每轮已注入,此处不重复。未过当前闸门禁止写文件。
 
@@ -23,7 +23,7 @@ description: >-
 
 - **Cursor 技能**:`<project>/.cursor/skills/bug-fix-workflow/`
 - **Cursor 常驻闸门**:`<project>/.cursor/rules/bug-fix-workflow.mdc`(`alwaysApply: true`)
-- **走查闸门**:`<project>/.cursor/rules/code-review-gates.mdc`(`alwaysApply: true`,第 6 步)
+- **走查闸门**:`<project>/.cursor/rules/code-review-gates.mdc`(`alwaysApply: true`,第 6 步,含走查提示词)
 
 ## 本栈
 
@@ -31,7 +31,7 @@ description: >-
 - **测试**:`local-tests/`(镜像 `pages/` `api/`) / `npm run test:unit`
 - **Lint**:`npx eslint <本轮改过的文件>`
 - **类型检查**:`tsc --noEmit`
-- **走查**:Lint 后按 `code-review-gates` 对本轮 diff 贴结论
+- **走查**:Lint 后按 `code-review-gates` 走查提示词只查本轮 diff 的 `+` 行并贴中文结论
 - **落点**:页面 `pages/<页>.vue`;接口 `api/<模块>.js`;请求封装 `utils/request.js`
 - **跨端**:H5 通过后还要 `npm run dev:mp-weixin`
 
@@ -43,9 +43,9 @@ description: >-
 - 影响的页面或接口
 - 不改什么
 
-## 业务分支梳理与改动影响确认
+## 业务说明
 
-> 每次实现功能改造或者新功能,需要梳理原业务分支,并列出改动影响,询问确认后再往下执行(每次仅问一个问题),最终达成共识才执行。
+> 本示例未按老工程启用。若目标工程命中老工程且用户同意,此处改为业务说明小节,并另落盘 task-business-brief 与域说明。
 
 ## 业务落点变动触发提示词补充
 

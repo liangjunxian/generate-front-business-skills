@@ -43,10 +43,10 @@
 | **slug** | **`business-coding-flow`**(业务编码流程) |
 | **输出位置** | **项目级工程目录**(默认触发) |
 | **目标编辑器** | **仅 Cursor**(可改成追加 Claude Code / Codex / 其他) |
-| **默认产物落点** | `<project>/.cursor/skills/business-coding-flow/` + `<project>/.cursor/rules/business-coding-flow.mdc` |
-| 6 步闸门(含走查) / 子目录 / 业务规则 | 全部默认启用(详见 SKILL.md §3.1 默认值速查) |
+| **默认产物落点** | `<project>/.cursor/skills/business-coding-flow/` + `<project>/.cursor/rules/business-coding-flow.mdc` + 含走查提示词的 `code-review-gates.mdc` |
+| 6 步闸门(含走查) / 子目录 / 业务落点变动 | 默认启用(详见 SKILL.md §3.1 默认值速查);业务说明仅老工程必问 |
 
-**最简路径**:Q1 沿用 → Q2 沿用 → Q3 填一句话 description → Q4~Q10 全部沿用 → Q11 确认 → 落盘。
+**最简路径**:Q1 沿用 → Q2 沿用 → Q3 填一句话 description → Q4~Q6、Q8~Q10 沿用 → 未命中老工程则跳过 Q7 → Q11 确认 → 落盘。命中老工程时 Q7 必须询问。
 **用户可改**:任何默认值都可在对应题目选"自定义"覆盖。
 
 ---
@@ -55,14 +55,12 @@
 
 1. **先扫工程** —— 用指纹矩阵识别主栈 + **TDD / Lint / 类型检查 环境检测**,记入业务代码量、既有 skills / 规则
 2. **一次一问** —— 每次仅问一个问题,得到确认才记录
-3. **6 步闸门** —— 停步全文放 `.cursor/rules/<slug>.mdc`,走查放 `code-review-gates.mdc`(均 `alwaysApply: true`)。`SKILL.md` 只留指针和本栈命令,宜 ≤ 80 行。简单且无争议先直接改,不展开 6 步,但仍须 lint + 简短走查。其余顺序:共识 → 架构预检 → TDD 红绿重构 → 跑完即删 → Lint → 走查。Lint 只收本轮改过的文件
-4. **已生成产物可升级** —— 扫描到同名 skill 时问:升级补充 / 全量重生成 / 换名;升级只补差距(如 N/5→N/6、缺走查规则),不覆盖「本栈」
+3. **6 步闸门** —— 停步全文放 `.cursor/rules/<slug>.mdc`,走查放含走查提示词的 `code-review-gates.mdc`(均 `alwaysApply: true`)。`SKILL.md` 只留指针和本栈命令,宜 ≤ 80 行。简单且无争议先直接改,不展开 6 步,但仍须 lint + 走查。其余顺序:共识 → 架构预检 → TDD 红绿重构 → 跑完即删 → Lint → 走查。Lint 只收本轮改过的文件。走查只查本轮 diff 的 `+` 行
+4. **已生成产物可升级** —— 扫描到同名 skill 时问:升级补充 / 全量重生成 / 换名;升级只补差距(如 N/5→N/6、缺走查提示词、缺业务说明),不覆盖「本栈」
 5. **TDD 环境提醒** —— 工程未具备 TDD 环境时,**告知 + 给安装命令 + 询问**(A 装/B 降级/C 延后),绝不擅自安装或擅自降级
 6. **Lint 环境提醒** —— 工程未配置 Lint 工具时,同样三步(告知 / 给安装命令 / 询问)
 7. **类型检查提醒** —— TypeScript 工程缺 typescript / tsconfig 时,同样三步
-8. **业务分支梳理规则** —— 检测到工程有大量既有业务时,自动注入:
-   > 每次实现功能改造或者新功能,需要梳理原业务分支,并列出改动影响,
-   > 询问确认后再往下执行(每次仅问一个问题),最终达成共识才执行。
+8. **业务说明** —— 检测到老工程(大量既有业务)时,**必须询问并建议加入**;不得静默跳过。用户同意后当场只读扫描本工程主链路写域说明,并落盘任务梳理技能。路径按目标工程填写。
 9. **业务落点变动触发提示词补充** —— **总是注入**(与上一条并列):
    > 如果业务逻辑或工程结构代码发生变动导致代码落点变化,提示词缺失或者需要补充,
    > 也需要询问用户是否补充调整。
@@ -126,7 +124,9 @@ generate-front-business-skills/
 ├── references/
 │   ├── interview-questions.md            # 多轮问答的提问模板(含 Q-Editor / Q-Editor-Path / Q-Editor-Sync)
 │   ├── workflow-gates.md                 # 6 步闸门细则 + 运行时执行协议 + Cursor 常驻规则
-│   ├── code-review-gates.mdc             # 走查配套规则模板(落盘到项目 .cursor/rules/)
+│   ├── code-review-gates.mdc             # 走查配套规则模板(含走查提示词,落盘到项目 .cursor/rules/)
+│   ├── task-business-brief.md            # 任务业务梳理通用模板(老工程且用户同意时落盘)
+│   ├── domain-brief.md                   # 域说明只读扫描与骨架(路径按目标工程填写)
 │   ├── upgrade-existing.md               # 已生成 skill 的检测与增量补充
 │   ├── skill-template.md                 # SKILL.md 骨架(已含技术栈字段 + 3 个环境占位 + 目标编辑器字段)
 │   ├── tech-stack-adapters.md            # 技术栈指纹与适配库(关键,12 栈 + 3 类环境)
